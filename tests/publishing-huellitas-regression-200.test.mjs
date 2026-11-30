@@ -19,7 +19,9 @@ const publishing = [
   "No se concedió acceso a la ubicación.", "enableHighAccuracy: false", "timeout: 10000", "maximumAge: 300000", "async function handlePublish",
   "event.preventDefault()", "const formElement = event.currentTarget", "new FormData(formElement)", 'form.get("price")', 'form.get("is_free") === "on"',
   "enteredPrice === 0", "Escoge una categoría para continuar.", '.getAll("images")', "item instanceof File", "item.size > 0",
-  "Selecciona entre 1 y 8 fotos reales.", "images.length > 8", "40 * 1024 * 1024", "menor de 40 MB", "createListingDraft(",
+  "Selecciona entre 1 y 8 fotos reales.", "images.length > 8", "40 * 1024 * 1024", "menor de 40 MB",
+  "activeSession = await refreshSession(session.refresh_token)", "setSession(activeSession)", 'window.localStorage.setItem("coqui-session", JSON.stringify(activeSession))',
+  "Tu sesión venció antes de publicar.", "setAuthOpen(true)", "activeSession.access_token", "activeSession.user.id", "createListingDraft(",
   "FREE_CATEGORY_ID", "price: free ? null : enteredPrice", "is_free: free", 'form.get("is_negotiable") === "on"', 'form.get("condition")',
   "No se pudo crear el borrador.", "Optimizando foto", "optimizeListingImage(images[index])", "10 * 1024 * 1024", "No pudimos reducir suficientemente la foto",
   "uploadListingImage(", "publishListing(", "formElement.reset()", 'setSelectedCategoryId("")', 'categoryBeforeFree.current = ""',
@@ -62,7 +64,7 @@ const visualContracts = [
   ".huellitas-rules{display:grid", ".huellitas-audience{display:grid", ".huellitas-demo-note{margin:14px 0", ".huellitas-photo>i{position:absolute", ".huellitas-source{color:#087f78!important",
 ];
 
-assert.equal(publishing.length, 80);
+assert.equal(publishing.length, 87);
 assert.equal(apiContracts.length, 40);
 assert.equal(huellitas.length, 40);
 assert.equal(visualContracts.length, 40);
