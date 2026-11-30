@@ -2116,10 +2116,21 @@ export default function Home() {
       setBusy(false);
       return;
     }
+    let activeSession: Session;
+    try {
+      activeSession = await refreshSession(session.refresh_token);
+      setSession(activeSession);
+      window.localStorage.setItem("coqui-session", JSON.stringify(activeSession));
+    } catch {
+      clearLocalSession("Tu sesión venció antes de publicar. Inicia sesión nuevamente.");
+      setAuthOpen(true);
+      setBusy(false);
+      return;
+    }
     try {
       const created = await createListingDraft(
-        session.access_token,
-        session.user.id,
+        activeSession.access_token,
+        activeSession.user.id,
         {
           category_id: free ? FREE_CATEGORY_ID : selectedCategoryId,
           title: String(form.get("title")),
@@ -2140,13 +2151,13 @@ export default function Home() {
           throw new Error(`No pudimos reducir suficientemente la foto ${index + 1}. Intenta escoger otra imagen.`);
         }
         await uploadListingImage(
-          session.access_token,
+          activeSession.access_token,
           listingId,
           optimizedImage,
           index,
         );
       }
-      await publishListing(session.access_token, session.user.id, listingId);
+      await publishListing(activeSession.access_token, activeSession.user.id, listingId);
       formElement.reset();
       setSelectedCategoryId("");
       categoryBeforeFree.current = "";
@@ -2158,7 +2169,7 @@ export default function Home() {
       setPublishDescription("");
       const [refreshedListings, refreshedOwnedListings] = await Promise.all([
         getPublicListings(),
-        getMyListings(session.access_token, session.user.id),
+        getMyListings(activeSession.access_token, activeSession.user.id),
       ]);
       setLiveListings(refreshedListings);
       setMyListings(refreshedOwnedListings);
