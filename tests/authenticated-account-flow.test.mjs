@@ -8,7 +8,7 @@ const api = readFileSync(new URL("../lib/supabase-rest.ts", import.meta.url), "u
 const checks = [
   ["signup captures public display name", page.includes('name="display_name"')],
   ["signup keeps email private message", page.includes("tu correo permanece privado")],
-  ["signup sends display name metadata", api.includes('data: { display_name: displayName.trim() }')],
+  ["signup sends display name and account type metadata", api.includes('data: { display_name: displayName.trim(), account_type: accountType }')],
   ["auth user is verified against Supabase", api.includes("function getAuthUser")],
   ["auth user endpoint is real", api.includes("`${url}/auth/v1/user`")],
   ["redirect access token is detected", page.includes('hash.get("access_token")')],
