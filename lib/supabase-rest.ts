@@ -36,6 +36,7 @@ export type PublicListing = {
 };
 
 export type UserProfile = {
+  account_type?: "personal" | "business";
   id: string;
   display_name: string;
   municipality: string | null;
@@ -675,7 +676,7 @@ export async function removeFavorite(token: string, userId: string, listingId: s
 
 export async function getMyProfile(token: string, userId: string): Promise<UserProfile | null> {
   const rows = await parse(await fetch(
-    `${url}/rest/v1/profiles?select=id,display_name,avatar_url,municipality,bio,account_status,phone_verified,identity_verified,created_at&id=eq.${userId}&limit=1`,
+    `${url}/rest/v1/profiles?select=id,display_name,avatar_url,municipality,bio,account_status,phone_verified,identity_verified,created_at,account_type&id=eq.${userId}&limit=1`,
     { headers: headers(token), cache: "no-store" },
   ));
   return rows[0] || null;
@@ -844,11 +845,23 @@ export async function refreshSession(refreshToken: string): Promise<Session> {
   }));
 }
 
-export async function signUp(email: string, password: string, displayName: string) {
+export async function convertToBusiness(token: string, userId: string) {
+  const rows = await parse(await fetch(
+    `${url}/rest/v1/profiles?id=eq.${userId}`,
+    {
+      method: "PATCH",
+      headers: { ...headers(token), Prefer: "return=representation" },
+      body: JSON.stringify({ account_type: "business" }),
+    },
+  ));
+  if (rows[0]?.account_type !== "business") throw new Error("No se pudo convertir tu cuenta.");
+}
+
+export async function signUp(email: string, password: string, displayName: string, accountType: "personal" | "business" = "personal") {
   return parse(await fetch(`${url}/auth/v1/signup`, {
     method: "POST",
     headers: headers(),
-    body: JSON.stringify({ email, password, data: { display_name: displayName.trim() } }),
+    body: JSON.stringify({ email, password, data: { display_name: displayName.trim(), account_type: accountType } }),
   }));
 }
 
