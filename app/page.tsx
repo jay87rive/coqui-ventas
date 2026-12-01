@@ -34,6 +34,7 @@ import {
   getNotificationPreferences,
   getMyListings,
   getMyProfile,
+  convertToBusiness,
   getMyRescueWorkspace,
   getPublicListings,
   getPublicAnimals,
@@ -378,6 +379,7 @@ export default function Home() {
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
   const [accountOpen, setAccountOpen] = useState(false);
+  const [marketplaceAccount, setMarketplaceAccount] = useState<"personal" | "business" | null>(null);
   const [accountLastUpdated, setAccountLastUpdated] = useState<Date | null>(null);
   const [accountSyncing, setAccountSyncing] = useState(false);
   const [accountAutoRefresh, setAccountAutoRefresh] = useState(true);
@@ -1045,6 +1047,7 @@ export default function Home() {
         getMyNotifications(currentSession.access_token),
         getNotificationPreferences(currentSession.access_token, currentSession.user.id),
       ]);
+      setMarketplaceAccount(profile?.account_type ?? null);
       setMyProfile({
         display_name: profile?.display_name || "",
         avatar_url: profile?.avatar_url || "",
@@ -1428,6 +1431,20 @@ export default function Home() {
       setAccountMessage("Perfil actualizado correctamente.");
     } catch (error) {
       setAccountMessage(error instanceof Error ? error.message : "No pudimos guardar tu perfil.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleBusinessConversion() {
+    if (!session || !guardAccountWrite()) return;
+    setBusy(true);
+    try {
+      await convertToBusiness(session.access_token, session.user.id);
+      setMarketplaceAccount("business");
+      setAccountMessage("Tu cuenta ahora es Comercial Gratis. Conservas tu correo, anuncios y mensajes.");
+    } catch (error) {
+      setAccountMessage(error instanceof Error ? error.message : "No se pudo convertir tu cuenta.");
     } finally {
       setBusy(false);
     }
@@ -1836,7 +1853,7 @@ export default function Home() {
         if (passwordScore < 4) throw new Error("Usa una contraseña más fuerte antes de crear la cuenta.");
         const displayName = String(form.get("display_name") || "").trim();
         if (displayName.length < 2) throw new Error("Escribe el nombre público que verá la comunidad.");
-        const created = await signUp(email, password, displayName);
+        const created = await signUp(email, password, displayName, form.get("account_type") === "business" ? "business" : "personal");
         if (signupAvatarFile && created?.access_token && created?.user?.id) {
           await uploadProfileAvatar(created.access_token, created.user.id, signupAvatarFile);
           setAvatarMessage("Foto de perfil guardada.");
@@ -2705,6 +2722,16 @@ export default function Home() {
 
             {accountTab === "profile" && (
               <form className="profile-form" onSubmit={handleProfileSave}>
+                {marketplaceAccount && <section className="session-card" aria-label="Cuenta de Marketplace">
+                  <div>
+                    <b>{marketplaceAccount === "business" ? "Comercial Gratis" : "Personal"}</b>
+                    <small>{marketplaceAccount === "business"
+                      ? "Hasta 4 anuncios activos en Marketplace. Comercial Pro ($29.99 al mes o $299 al año) estará disponible cuando se habiliten los pagos."
+                      : "Hasta 3 anuncios activos entre Vehículos y Alquiler. Conserva tu correo y tus publicaciones al convertir la cuenta."}</small>
+                  </div>
+                  {marketplaceAccount === "business" && <p>{myListings.filter(({status}) => status === "available" || status === "pending").length} de 4 anuncios activos</p>}
+                  {marketplaceAccount === "personal" && <button type="button" disabled={busy || !accountCanWrite} onClick={handleBusinessConversion}>Convertir a Comercial Gratis</button>}
+                </section>}
                 <div className="privacy-guide">Tu dirección exacta, documentos, teléfono privado e información interna de verificación nunca se muestran públicamente aquí.</div>
                 <div className="profile-completion"><div><b>Perfil {profileCompletion === 3 ? "completo" : "en progreso"}</b><span>{profileCompletion} de 3 datos públicos añadidos</span></div><div><i style={{width: `${profileCompletion / 3 * 100}%`}} /></div>{profileCompletion < 3 && <small>Completa nombre, pueblo y presentación para dar más contexto a compradores.</small>}</div>
                 <div className="profile-privacy-summary" aria-label="Resumen de privacidad del perfil"><article><span>Visible</span><b>Nombre, pueblo y presentación</b><small>Solo lo que decides escribir aquí.</small></article><article><span>Privado</span><b>Correo, teléfono y dirección exacta</b><small>No aparecen en tu perfil público.</small></article><article><span>Protegido</span><b>Documentos y verificaciones internas</b><small>Coquí Admin los maneja de forma separada.</small></article></div>
@@ -3009,6 +3036,13 @@ export default function Home() {
               {avatarMessage && <div className="avatar-message" role="status">{avatarMessage}</div>}
             </section>}
             <form onSubmit={handleAuth}>
+              {authMode === "signup" && <label>
+                {isEnglish ? "Account type" : "Tipo de cuenta"}
+                <select name="account_type" defaultValue="personal">
+                  <option value="personal">{isEnglish ? "Personal" : "Personal"}</option>
+                  <option value="business">{isEnglish ? "Business · 4 free active listings" : "Comercial · 4 anuncios activos gratis"}</option>
+                </select>
+              </label>}
               {authMode === "signup" && <label>
                 Nombre público
                 <input name="display_name" type="text" autoComplete="name" minLength={2} maxLength={80} required placeholder="Ej. Jayson Rivera" />
